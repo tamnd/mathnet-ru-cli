@@ -1,10 +1,8 @@
 # mathnet-ru
 
-A command line for mathnet-ru.
+Browse math journal articles on [mathnet.ru](https://mathnet.ru/) from the command line.
 
-`mathnet-ru` is a single pure-Go binary. It speaks to mathnet-ru over plain
-HTTPS, shapes the responses into clean records, and pipes into the rest of your
-tools. No API key, nothing to run alongside it.
+`mathnet-ru` is a single pure-Go binary. No API key required.
 
 ## Install
 
@@ -12,8 +10,7 @@ tools. No API key, nothing to run alongside it.
 go install github.com/tamnd/mathnet-ru-cli/cmd/mathnet-ru@latest
 ```
 
-Or grab a prebuilt binary from the [releases](https://github.com/tamnd/mathnet-ru-cli/releases), or run
-the container image:
+Or grab a prebuilt binary from the [releases](https://github.com/tamnd/mathnet-ru-cli/releases), or run the container image:
 
 ```bash
 docker run --rm ghcr.io/tamnd/mathnet-ru:latest --help
@@ -22,41 +19,57 @@ docker run --rm ghcr.io/tamnd/mathnet-ru:latest --help
 ## Usage
 
 ```bash
-mathnet-ru --help
-mathnet-ru version
+# List articles in Matematicheskie Zametki vol 116 issue 1 (2024)
+mathnet-ru articles --journal mzm --year 2024 --volume 116 --issue 1
+
+# Rossiyskiy Matematicheskiy Sbornik (Sbornik: Mathematics)
+mathnet-ru articles --journal sm --year 2023 --volume 214 --issue 3
+
+# JSON output
+mathnet-ru articles --journal mzm --year 2024 --volume 116 --issue 1 -o json
+
+# Table output with limit
+mathnet-ru articles --journal mzm --year 2024 --volume 116 --issue 1 -o table -n 5
 ```
 
-This is a fresh scaffold. The command tree starts with `version`; build out the
-real commands in `cli/` on top of the `mathnet-ru` library package.
+## Commands
 
-## Development
+| Command | Description |
+|---------|-------------|
+| `articles` | List articles in a journal issue |
+| `version` | Show version information |
+
+## Articles flags
 
 ```
-cmd/mathnet-ru/   thin main, wires cli.Root into fang
-cli/                 the cobra command tree
-mathnet-ru/                the library: HTTP client and data models
-docs/                tago documentation site
+-j, --journal string   journal ID (e.g. mzm, rm, faa) (default "mzm")
+-y, --year int         4-digit year (e.g. 2024)  [required]
+-v, --volume int       volume number  [required]
+-i, --issue int        issue number  [required]
 ```
 
-```bash
-make build      # ./bin/mathnet-ru
-make test       # go test ./...
-make vet        # go vet ./...
+## Global flags
+
+```
+-o, --output string    output format: table|json|jsonl|csv|tsv|url|raw (default "auto")
+-n, --limit int        limit number of records (0 = all)
+    --fields strings   comma-separated columns to include
+    --no-header        omit header row
+    --template string  Go text/template per record
+    --timeout duration per-request timeout (default 30s)
+    --delay duration   minimum spacing between requests
+    --retries int      retry attempts on 429/5xx (default 3)
 ```
 
-## Releasing
+## Common journal IDs
 
-Push a version tag and GitHub Actions runs GoReleaser, which builds the
-archives, Linux packages, the multi-arch GHCR image, checksums, SBOMs, and a
-cosign signature:
-
-```bash
-git tag v0.1.0
-git push --tags
-```
-
-The Homebrew and Scoop steps self-disable until their tokens exist, so the first
-release works with no extra secrets.
+| ID | Journal |
+|----|---------|
+| `mzm` | Matematicheskie Zametki (Mathematical Notes) |
+| `rm` | Uspekhi Matematicheskikh Nauk (Russian Math. Surveys) |
+| `sm` | Matematicheskiy Sbornik (Sbornik: Mathematics) |
+| `faa` | Funktsional. Analiz i Ego Prilozhenia (Functional Analysis) |
+| `tvp` | Teoriya Veroyatnostei i ee Primeneniya (Theory of Prob.) |
 
 ## License
 

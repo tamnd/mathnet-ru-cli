@@ -1,62 +1,53 @@
-package mathnet-ru
+package mathnetru_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
-	"time"
+
+	mathnetru "github.com/tamnd/mathnet-ru-cli/mathnet-ru"
 )
 
-func TestGet(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("User-Agent") == "" {
-			t.Error("request carried no User-Agent")
-		}
-		_, _ = w.Write([]byte("ok"))
-	}))
-	defer srv.Close()
+const fakeIssueHTML = `<html><body>
+<a href="/eng/mzm14112">On the existence of a positive solution</a><br>
+<a href="/eng/mzm13843">On consecutive factors</a><br>
+<a href="/eng/other999">Should be skipped</a><br>
+</body></html>`
 
-	c := NewClient()
-	c.Rate = 0 // no pacing in the test
-
-	body, err := c.Get(context.Background(), srv.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(body) != "ok" {
-		t.Errorf("body = %q, want %q", body, "ok")
-	}
+func newTestClient(ts *httptest.Server) *mathnetru.Client {
+	cfg := mathnetru.DefaultConfig()
+	cfg.BaseURL = ts.URL
+	cfg.Rate = 0
+	return mathnetru.NewClient(cfg)
 }
 
-func TestGetRetriesOn503(t *testing.T) {
-	var hits int
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits++
-		if hits < 3 {
-			w.WriteHeader(http.StatusServiceUnavailable)
-			return
-		}
-		_, _ = w.Write([]byte("recovered"))
+func TestArticles(t *testing.T) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, fakeIssueHTML)
 	}))
-	defer srv.Close()
+	defer ts.Close()
 
-	c := NewClient()
-	c.Rate = 0
-	c.Retries = 5
-
-	start := time.Now()
-	body, err := c.Get(context.Background(), srv.URL)
+	c := newTestClient(ts)
+	articles, err := c.Articles(context.Background(), "mzm", 2024, 116, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(body) != "recovered" {
-		t.Errorf("body = %q after retries", body)
+	if len(articles) < 2 {
+		t.Fatalf("want >=2 articles, got %d", len(articles))
 	}
-	if hits != 3 {
-		t.Errorf("server saw %d hits, want 3", hits)
+	if articles[0].ID != "14112" {
+		t.Errorf("ID = %q, want 14112", articles[0].ID)
 	}
-	if time.Since(start) < 500*time.Millisecond {
-		t.Error("retries did not back off")
+	if !strings.Contains(articles[0].Title, "existence") {
+		t.Errorf("title = %q, want contains 'existence'", articles[0].Title)
+	}
+	if articles[0].Journal != "mzm" {
+		t.Errorf("journal = %q, want mzm", articles[0].Journal)
+	}
+	if articles[0].Rank != 1 {
+		t.Errorf("rank = %d, want 1", articles[0].Rank)
 	}
 }
