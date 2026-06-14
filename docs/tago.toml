@@ -1,0 +1,10 @@
+title       = "mathnet-ru"
+baseURL     = "https://mathnet-ru-cli.tamnd.com/"
+description = "A command line for mathnet-ru."
+contentDir  = "content"
+outputDir   = "public"
+theme       = "tago-doks"
+syntaxHighlight = "true"
+
+[params]
+github = "https://github.com/tamnd/mathnet-ru-cli"
